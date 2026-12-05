@@ -48,7 +48,7 @@ public enum Sound
 	FREEZE("freeze", "Freeze.wav"),
 	CRYPT("crypt", "Crypt.wav"),
 	FAHHHHH("fahhhhh", "Fahhhhh.wav"),
-	NIGHTMARE_PARASITE("nightmareparasite", "NightmareParasite.wav", true),
+	NIGHTMARE_PARASITE("nightmareparasite", null),
 
 	// Achievements & Milestones
 	LEVEL_UP("levelup", "LevelUpCompleted_r1.wav"),
@@ -103,18 +103,11 @@ public enum Sound
 
 	private final String resourceName;
 	private final String directory;
-	private final boolean bundled;
 
 	Sound(String directory, String resourceName)
 	{
-		this(directory, resourceName, false);
-	}
-
-	Sound(String directory, String resourceName, boolean bundled)
-	{
 		this.directory = directory;
 		this.resourceName = resourceName;
-		this.bundled = bundled;
 	}
 
 
@@ -128,8 +121,8 @@ public enum Sound
 		return directory;
 	}
 
-	public boolean isBundled()
+	public boolean hasDefaultSound()
 	{
-		return bundled;
+		return resourceName != null;
 	}
 }

@@ -314,7 +314,7 @@ public interface OdablockConfig extends Config
 	@ConfigItem(
 		keyName = "nightmareParasite",
 		name = "Nightmare Parasite",
-		description = "Play your assigned sound when the Nightmare throws a parasite at you.",
+		description = "Play a sound when the Nightmare throws a parasite at you.",
 		section = PVP_SECTION,
 		position = 38
 	)

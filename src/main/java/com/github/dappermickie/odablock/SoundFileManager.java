@@ -31,7 +31,7 @@ public abstract class SoundFileManager
 	private static final String DELETE_WARNING_FILENAME = "EXTRA_FILES_WILL_BE_DELETED_BUT_FOLDERS_WILL_REMAIN";
 	private static final String SOUNDVERSION_FILENAME = "SOUNDVERSION";
 	private static final File DELETE_WARNING_FILE = new File(DOWNLOAD_DIR, DELETE_WARNING_FILENAME);
-	private static final HttpUrl RAW_GITHUB = HttpUrl.parse("https://raw.githubusercontent.com/dappermickie/odablock-sounds/sounds-v3");
+	private static final HttpUrl RAW_GITHUB = HttpUrl.parse("https://raw.githubusercontent.com/LogicalSoIutions/odablock-sounds/local-sounds-v3");
 
 	static final List<String> BARROWS_FACE_FILES = List.of(
 		"oda_face_1.png", "oda_face_2.png", "oda_face_3.png", "oda_face_5.png",
@@ -83,10 +83,6 @@ public abstract class SoundFileManager
 			boolean complete = true;
 			for (Sound sound : Sound.values())
 			{
-				if (!sound.hasDefaultSound())
-				{
-					continue;
-				}
 				Path destination = directory.resolve(sound.getDirectory()).resolve(sound.getResourceName());
 				if (refresh || !isValidWav(destination))
 				{

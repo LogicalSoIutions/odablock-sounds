@@ -93,10 +93,7 @@ public class SoundEngine
 			File soundFile = resolveSoundFile(sound).orElse(null);
 			if (soundFile == null)
 			{
-				if (sound.hasDefaultSound())
-				{
-					log.warn("No audio file available for {}", SoundPools.getDisplayName(sound.getDirectory()));
-				}
+				log.warn("No audio file available for {}", SoundPools.getDisplayName(sound.getDirectory()));
 				return;
 			}
 

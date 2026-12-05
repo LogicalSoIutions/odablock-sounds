@@ -13,6 +13,7 @@ import okhttp3.Response;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -69,6 +70,7 @@ public abstract class SoundFileManager
 
 	static void downloadAllMissingSounds(OkHttpClient okHttpClient, Path directory)
 	{
+		installBundledSounds(directory);
 		int latestVersion = getLatestVersion(okHttpClient, RAW_GITHUB.newBuilder()
 			.addPathSegment(SOUNDVERSION_FILENAME).build());
 		if (latestVersion < 0)
@@ -83,6 +85,10 @@ public abstract class SoundFileManager
 			boolean complete = true;
 			for (Sound sound : Sound.values())
 			{
+				if (sound.isBundled())
+				{
+					continue;
+				}
 				Path destination = directory.resolve(sound.getDirectory()).resolve(sound.getResourceName());
 				if (refresh || !isValidWav(destination))
 				{
@@ -99,6 +105,39 @@ public abstract class SoundFileManager
 		{
 			clearAllSoundDirectoryCaches();
 			isUpdating = false;
+		}
+	}
+
+	private static void installBundledSounds(Path directory)
+	{
+		for (Sound sound : Sound.values())
+		{
+			if (!sound.isBundled())
+			{
+				continue;
+			}
+			String name = sound.getResourceName();
+			Path destination = directory.resolve(sound.getDirectory()).resolve(name);
+			if (isValidWav(destination))
+			{
+				continue;
+			}
+			try (InputStream stream = SoundFileManager.class.getResourceAsStream("sounds/" + name))
+			{
+				if (stream == null)
+				{
+					log.warn("Bundled sound {} is missing", name);
+					continue;
+				}
+				if (installAsset(stream, destination, false))
+				{
+					clearSoundDirectoryCache(sound);
+				}
+			}
+			catch (IOException e)
+			{
+				log.warn("Could not install bundled sound {}", name, e);
+			}
 		}
 	}
 
@@ -168,7 +207,6 @@ public abstract class SoundFileManager
 		OkHttpClient okHttpClient, boolean image)
 	{
 		HttpUrl soundUrl = RAW_GITHUB.newBuilder().addPathSegment(directory).addPathSegment(name).build();
-		Path temporary = null;
 		try (Response res = okHttpClient.newCall(new Request.Builder().url(soundUrl).build()).execute())
 		{
 			if (!res.isSuccessful() || res.body() == null)
@@ -176,35 +214,40 @@ public abstract class SoundFileManager
 				log.warn("Could not download {} (HTTP {})", name, res.code());
 				return false;
 			}
-			Files.createDirectories(destination.getParent());
-			temporary = Files.createTempFile(destination.getParent(), "download-", ".tmp");
-			Files.copy(res.body().byteStream(), temporary, StandardCopyOption.REPLACE_EXISTING);
-			if (image ? !isValidImage(temporary) : !isValidWav(temporary))
-			{
-				log.warn("Downloaded file is not a valid {}: {}", image ? "image" : "WAV", name);
-				return false;
-			}
-			// Keep working audio intact until its replacement has downloaded successfully.
-			Files.move(temporary, destination, StandardCopyOption.REPLACE_EXISTING);
-			return true;
+			return installAsset(res.body().byteStream(), destination, image);
 		}
 		catch (IOException e)
 		{
 			log.warn("Odablock Plugin could not download {}", name, e);
 			return false;
 		}
+	}
+
+	private static boolean installAsset(InputStream stream, Path destination, boolean image) throws IOException
+	{
+		Files.createDirectories(destination.getParent());
+		Path temporary = Files.createTempFile(destination.getParent(), "download-", ".tmp");
+		try
+		{
+			Files.copy(stream, temporary, StandardCopyOption.REPLACE_EXISTING);
+			if (image ? !isValidImage(temporary) : !isValidWav(temporary))
+			{
+				log.warn("Invalid {} asset: {}", image ? "image" : "WAV", destination.getFileName());
+				return false;
+			}
+			// Keep the existing asset intact until its replacement has been validated.
+			Files.move(temporary, destination, StandardCopyOption.REPLACE_EXISTING);
+			return true;
+		}
 		finally
 		{
-			if (temporary != null)
+			try
 			{
-				try
-				{
-					Files.deleteIfExists(temporary);
-				}
-				catch (IOException e)
-				{
-					log.debug("Could not remove temporary sound download", e);
-				}
+				Files.deleteIfExists(temporary);
+			}
+			catch (IOException e)
+			{
+				log.debug("Could not remove temporary sound file", e);
 			}
 		}
 	}
